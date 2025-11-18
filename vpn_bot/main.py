@@ -71,7 +71,9 @@ def send_welcome(message):
     
     if not is_subscribed(user_id):
         markup = types.InlineKeyboardMarkup()
-        channel_btn = types.InlineKeyboardButton("✅ Подписаться", url=f"https://t.me/{CHANNEL_ID}")
+        # Убираем символ '@' из имени канала, если он есть, для корректной ссылки
+        channel_name = CHANNEL_ID.lstrip('@')
+        channel_btn = types.InlineKeyboardButton("✅ Подписаться", url=f"https://t.me/{channel_name}")
         markup.add(channel_btn)
         bot.reply_to(message, "❗️ Для использования бота, пожалуйста, подпишитесь на наш канал.", reply_markup=markup)
         return
