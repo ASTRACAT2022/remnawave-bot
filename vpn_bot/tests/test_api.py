@@ -19,14 +19,25 @@ class TestRemnawaveAPI(unittest.TestCase):
     def test_create_user_success(self, mock_request):
         """Test successful user creation."""
         mock_request.return_value = {
-            'cryptoLink': 'http://crypto.link',
+            'subscription_link': 'http://sub.link',
             'uuid': 'test-uuid'
         }
-
+        
         result = self.api.create_user('testuser')
         self.assertTrue(result['success'])
-        self.assertEqual(result['crypto_link'], 'http://crypto.link')
+        self.assertEqual(result['sub_link'], 'http://sub.link')
         self.assertEqual(result['uuid'], 'test-uuid')
+
+    @patch('requests.post')
+    def test_encrypt_link_success(self, mock_post):
+        """Test successful link encryption."""
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = "happ://crypto.link"
+        mock_post.return_value = mock_response
+
+        encrypted_link = self.api.encrypt_link("http://sub.link")
+        self.assertEqual(encrypted_link, "happ://crypto.link")
 
     @patch('vpn_bot.remnawave_api.RemnawaveAPI.get_user_by_username')
     @patch('vpn_bot.remnawave_api.RemnawaveAPI.get_user_hwid_devices')

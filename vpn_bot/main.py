@@ -68,7 +68,7 @@ def send_welcome(message):
     """Handles the /start command."""
     user_id = message.from_user.id
     username = message.from_user.username if message.from_user.username else f"user_{user_id}"
-
+    
     if not is_subscribed(user_id):
         markup = types.InlineKeyboardMarkup()
         channel_btn = types.InlineKeyboardButton("✅ Подписаться", url=f"https://t.me/{CHANNEL_ID}")
@@ -77,13 +77,13 @@ def send_welcome(message):
         return
 
     get_user_or_start(message)
-
+    
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item1 = types.KeyboardButton("🚀 Получить подписку")
     item2 = types.KeyboardButton("📊 Моя статистика")
     item3 = types.KeyboardButton("🗑 Удалить ключ")
     markup.add(item1, item2, item3)
-
+    
     bot.send_message(message.chat.id, f"👋 Привет, {username}! Добро пожаловать в наш VPN бот.", reply_markup=markup)
 
 @bot.message_handler(func=lambda message: message.text == "🚀 Получить подписку")
@@ -104,10 +104,17 @@ def get_subscription(message):
     try:
         response = api.create_user(user['username'])
         if response and response.get('success'):
+            subscription_link = response.get('sub_link')
+            encrypted_link = api.encrypt_link(subscription_link)
+            
+            if not encrypted_link:
+                bot.reply_to(message, "Не удалось зашифровать ссылку. Попробуйте позже.")
+                return
+
             user['has_key'] = True
             user['uuid'] = response.get('uuid')
             save_user_data(user_data)
-            bot.reply_to(message, f"🎉 Ваш VPN ключ создан! \n\n {response['crypto_link']}")
+            bot.reply_to(message, f"🎉 Ваш VPN ключ создан! \n\n {encrypted_link}")
             bot.send_message(ADMIN_ID, f"🎉 Новый пользователь {user['username']} получил ключ.")
         else:
             bot.reply_to(message, "Не удалось создать ключ. Попробуйте позже.")
@@ -123,7 +130,7 @@ def my_stats(message):
     if not user['has_key']:
         bot.reply_to(message, "У вас нет активного ключа для просмотра статистики.")
         return
-
+        
     # --- API Call to Get User Stats ---
     try:
         stats = api.get_user_stats(user['username'])
@@ -165,12 +172,12 @@ def admin_panel(message):
     if message.from_user.id != ADMIN_ID:
         bot.reply_to(message, "У вас нет доступа к этой команде.")
         return
-
+    
     markup = types.InlineKeyboardMarkup()
     stats_btn = types.InlineKeyboardButton("📊 Статистика", callback_data="admin_stats")
     users_btn = types.InlineKeyboardButton("👥 Пользователи", callback_data="admin_users")
     markup.add(stats_btn, users_btn)
-
+    
     bot.send_message(message.chat.id, "Добро пожаловать в админ-панель!", reply_markup=markup)
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith('admin_'))

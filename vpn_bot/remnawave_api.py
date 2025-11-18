@@ -30,10 +30,25 @@ class RemnawaveAPI:
         if response:
             return {
                 'success': True,
-                'crypto_link': response.get('cryptoLink'),
+                'sub_link': response.get('subscription_link'),
                 'uuid': response.get('uuid')
             }
         return None
+
+    def encrypt_link(self, url):
+        """Encrypts a link using the Happ CryptoLink API."""
+        try:
+            response = requests.post(
+                "https://crypto.happ.su/api.php",
+                json={'url': url},
+                headers={'Content-Type': 'application/json'}
+            )
+            response.raise_for_status()
+            # The API returns the encrypted link directly in the body
+            return response.text
+        except requests.exceptions.RequestException as e:
+            logging.error(f"CryptoLink API request failed: {e}")
+            return None
 
     def get_user_by_username(self, username):
         """Retrieves a user by their username."""
@@ -51,7 +66,7 @@ class RemnawaveAPI:
 
         user_uuid = user.get('uuid')
         hwid_devices = self.get_user_hwid_devices(user_uuid)
-
+        
         return {
             'traffic_usage': user.get('traffic_usage', 0),
             'hwid_count': len(hwid_devices) if hwid_devices else 0,
